@@ -9,12 +9,22 @@ const AGENT_ID = process.env.AGENT_ID;
 const ENVIRONMENT_ID = process.env.ENVIRONMENT_ID;
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, "public");
+const SESSION_FILE = path.join(__dirname, "session.json");
 
 const MIME = {
   ".html": "text/html", ".json": "application/json",
   ".js": "application/javascript", ".png": "image/png",
   ".svg": "image/svg+xml", ".css": "text/css"
 };
+
+function loadSession() {
+  try { return JSON.parse(fs.readFileSync(SESSION_FILE, "utf8")); }
+  catch (e) { return null; }
+}
+
+function saveSession(data) {
+  fs.writeFileSync(SESSION_FILE, JSON.stringify(data));
+}
 
 function apiCall(method, urlPath, body) {
   return new Promise((resolve, reject) => {
@@ -52,6 +62,26 @@ function sendJSON(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+async function getOrCreateSession() {
+  const saved = loadSession();
+  if (saved && saved.id) {
+    const check = await apiCall("GET", `/v1/sessions/${saved.id}`, null);
+    if (check.status === 200 && check.body.status !== "archived") {
+      console.log("Reusing existing session:", saved.id);
+      return { id: saved.id, isNew: false };
+    }
+  }
+  const result = await apiCall("POST", "/v1/sessions", {
+    agent: AGENT_ID,
+    environment_id: ENVIRONMENT_ID,
+    resources: [{ type: "memory_store", memory_store_id: "memstore_01LMHsggHLgQPw2ENMpzJkVB" }]
+  });
+  if (result.status !== 200) throw new Error(result.body.error?.message || "Failed to create session");
+  saveSession({ id: result.body.id });
+  console.log("Created new session:", result.body.id);
+  return { id: result.body.id, isNew: true };
+}
+
 const server = http.createServer(async (req, res) => {
   const parsed = url.parse(req.url);
 
@@ -60,26 +90,23 @@ const server = http.createServer(async (req, res) => {
     res.end(); return;
   }
 
-  // Check if session is still valid
-  const statusMatch = parsed.pathname.match(/^\/api\/status\/(.+)$/);
-  if (req.method === "GET" && statusMatch) {
-    try {
-      const result = await apiCall("GET", `/v1/sessions/${statusMatch[1]}`, null);
-      sendJSON(res, 200, { valid: result.status === 200 && result.body.status !== "archived" });
-    } catch (e) { sendJSON(res, 200, { valid: false }); }
-    return;
-  }
-
-  // Create new session
   if (req.method === "POST" && parsed.pathname === "/api/start") {
     try {
-      const result = await apiCall("POST", "/v1/sessions", { agent: AGENT_ID, environment_id: ENVIRONMENT_ID, resources: [{ type: "memory_store", memory_store_id: "memstore_01LMHsggHLgQPw2ENMpzJkVB" }] });
-      sendJSON(res, result.status, result.body);
+      const session = await getOrCreateSession();
+      sendJSON(res, 200, session);
     } catch (e) { sendJSON(res, 500, { error: e.message }); }
     return;
   }
 
-  // Send message + poll for reply
+  if (req.method === "POST" && parsed.pathname === "/api/new-session") {
+    try {
+      try { fs.unlinkSync(SESSION_FILE); } catch(e) {}
+      const session = await getOrCreateSession();
+      sendJSON(res, 200, session);
+    } catch (e) { sendJSON(res, 500, { error: e.message }); }
+    return;
+  }
+
   const chatMatch = parsed.pathname.match(/^\/api\/chat\/(.+)$/);
   if (req.method === "POST" && chatMatch) {
     try {
@@ -106,7 +133,6 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Serve static files
   let filePath = parsed.pathname === "/" ? "/index.html" : parsed.pathname;
   filePath = path.join(PUBLIC, filePath);
   if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
