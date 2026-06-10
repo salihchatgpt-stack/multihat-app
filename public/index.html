@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="theme-color" content="#0f1117"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="PMO Consultant"/>
+<meta name="description" content="PMO Consultant Team — Your AI-powered PMO assistant"/>
+<link rel="manifest" href="/manifest.json"/>
+<link rel="apple-touch-icon" href="/icons/icon-192.png"/>
+<title>PMO Consultant Team</title>
+<style>
+:root {
+  --bg-primary: #0f1117;
+  --bg-secondary: #1c1e27;
+  --bg-tertiary: #242632;
+  --bg-hover: #2a2d3e;
+  --border: #2d3142;
+  --text-primary: #e8eaf6;
+  --text-secondary: #8b8fa8;
+  --text-tertiary: #5c6080;
+  --accent: #6c63ff;
+  --accent-hover: #7c74ff;
+  --accent-dim: rgba(108,99,255,0.15);
+  --success: #00c853;
+  --warning: #ffab00;
+  --danger: #ff5252;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg-primary);color:var(--text-primary);display:flex;height:100vh}
+
+/* Sidebar */
+#sidebar{width:256px;background:var(--bg-secondary);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;transition:transform .3s}
+#logo{padding:20px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+#logo-icon{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+#logo-text{font-size:14px;font-weight:700;color:var(--text-primary);line-height:1.2}
+#logo-sub{font-size:11px;color:var(--text-secondary);margin-top:1px}
+
+#nav{padding:12px 8px;flex:1;overflow-y:auto}
+.nav-section{font-size:10px;font-weight:600;color:var(--text-tertiary);letter-spacing:.08em;text-transform:uppercase;padding:8px 8px 4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius-sm);font-size:13px;color:var(--text-secondary);cursor:pointer;border:none;background:none;width:100%;text-align:left;transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:var(--bg-hover);color:var(--text-primary)}
+.nav-item.active{background:var(--accent-dim);color:var(--accent);font-weight:500}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;opacity:.8}
+.nav-item.active svg{opacity:1}
+.nav-badge{margin-left:auto;background:var(--accent);color:#fff;font-size:10px;font-weight:600;padding:1px 6px;border-radius:20px}
+
+#sidebar-footer{padding:12px;border-top:1px solid var(--border)}
+.agent-card{background:var(--bg-tertiary);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px}
+.agent-card-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.agent-avatar{width:32px;height:32px;background:linear-gradient(135deg,#6c63ff,#a855f7);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.agent-info-name{font-size:12px;font-weight:600;color:var(--text-primary)}
+.agent-info-model{font-size:10px;color:var(--text-tertiary)}
+.agent-status{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-secondary)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--text-tertiary);flex-shrink:0;transition:background .3s}
+.status-dot.online{background:var(--success);box-shadow:0 0 6px var(--success)}
+.status-dot.thinking{background:var(--warning);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* Main */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg-primary)}
+
+/* Top bar */
+#topbar{padding:0 20px;height:56px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg-secondary);flex-shrink:0}
+#topbar-left{display:flex;align-items:center;gap:12px}
+#menu-btn{display:none;background:none;border:none;cursor:pointer;color:var(--text-secondary);padding:4px}
+#session-info{font-size:13px;color:var(--text-secondary)}
+#session-info span{color:var(--text-primary);font-weight:500}
+#topbar-right{display:flex;align-items:center;gap:8px}
+#connect-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius-sm);background:var(--accent);color:#fff;border:none;cursor:pointer;font-size:13px;font-weight:500;transition:background .15s}
+#connect-btn:hover{background:var(--accent-hover)}
+#connect-btn:disabled{opacity:.6;cursor:not-allowed}
+#new-session-btn{display:none;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius-sm);background:var(--bg-tertiary);color:var(--text-secondary);border:1px solid var(--border);cursor:pointer;font-size:13px;font-weight:500;transition:all .15s}
+#new-session-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+
+/* Error */
+#error-bar{background:rgba(255,82,82,.1);border-bottom:1px solid rgba(255,82,82,.3);color:#ff8a80;font-size:12px;padding:8px 20px;display:none;align-items:center;gap:8px}
+
+/* Messages */
+#messages-wrap{flex:1;overflow-y:auto;padding:24px 20px;scroll-behavior:smooth}
+#messages-wrap::-webkit-scrollbar{width:4px}
+#messages-wrap::-webkit-scrollbar-track{background:transparent}
+#messages-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+.welcome-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:16px;text-align:center;padding:40px}
+.welcome-icon{width:64px;height:64px;background:var(--accent-dim);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:8px}
+.welcome-title{font-size:22px;font-weight:700;color:var(--text-primary)}
+.welcome-subtitle{font-size:14px;color:var(--text-secondary);line-height:1.6;max-width:400px}
+.welcome-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.chip{padding:8px 14px;border-radius:20px;background:var(--bg-tertiary);border:1px solid var(--border);font-size:12px;color:var(--text-secondary);cursor:pointer;transition:all .15s}
+.chip:hover{background:var(--bg-hover);color:var(--text-primary);border-color:var(--accent)}
+
+.msg-group{display:flex;flex-direction:column;gap:4px;margin-bottom:20px}
+.msg-group.user{align-items:flex-end}
+.msg-group.agent{align-items:flex-start}
+.msg-meta{font-size:11px;color:var(--text-tertiary);padding:0 4px;margin-bottom:2px}
+.msg-bubble{max-width:72%;padding:12px 16px;border-radius:var(--radius);font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.msg-group.user .msg-bubble{background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.msg-group.agent .msg-bubble{background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border);border-bottom-left-radius:4px}
+.msg-group.system .msg-bubble{background:transparent;border:none;color:var(--text-tertiary);font-size:12px;font-style:italic;padding:4px 0;max-width:100%;text-align:center}
+
+.typing{display:flex;align-items:center;gap:4px;padding:14px 16px}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--text-tertiary);animation:bounce 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+/* Input */
+#input-wrap{padding:16px 20px;border-top:1px solid var(--border);background:var(--bg-secondary);flex-shrink:0}
+#input-box{display:flex;align-items:flex-end;gap:10px;background:var(--bg-tertiary);border:1px solid var(--border);border-radius:var(--radius);padding:10px 10px 10px 16px;transition:border-color .15s}
+#input-box:focus-within{border-color:var(--accent)}
+#msg-input{flex:1;background:none;border:none;outline:none;color:var(--text-primary);font-size:14px;font-family:inherit;resize:none;min-height:22px;max-height:120px;line-height:1.5;padding:0}
+#msg-input::placeholder{color:var(--text-tertiary)}
+#msg-input:disabled{cursor:not-allowed}
+#send-btn{width:36px;height:36px;border-radius:8px;background:var(--accent);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s}
+#send-btn:hover:not(:disabled){background:var(--accent-hover)}
+#send-btn:disabled{opacity:.4;cursor:not-allowed}
+#input-hint{font-size:11px;color:var(--text-tertiary);margin-top:6px;padding:0 4px}
+
+/* Mobile */
+@media(max-width:768px){
+  #sidebar{position:fixed;left:0;top:0;height:100%;z-index:100;transform:translateX(-100%)}
+  #sidebar.open{transform:translateX(0)}
+  #sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99}
+  #sidebar-overlay.open{display:block}
+  #menu-btn{display:block}
+  .msg-bubble{max-width:88%}
+}
+</style>
+</head>
+<body>
+
+<div id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<div id="sidebar">
+  <div id="logo">
+    <div id="logo-icon">🎩</div>
+    <div>
+      <div id="logo-text">PMO Consultant</div>
+      <div id="logo-sub">Team Workspace</div>
+    </div>
+  </div>
+
+  <div id="nav">
+    <div class="nav-section">Main</div>
+    <button class="nav-item active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Chat
+    </button>
+    <button class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      Dashboard
+    </button>
+    <button class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Documents
+    </button>
+    <button class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Projects
+    </button>
+
+    <div class="nav-section" style="margin-top:8px">Tools</div>
+    <button class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Analytics
+    </button>
+    <button class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      Integrations
+    </button>
+    <button class="nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      Settings
+    </button>
+  </div>
+
+  <div id="sidebar-footer">
+    <div class="agent-card">
+      <div class="agent-card-header">
+        <div class="agent-avatar">🤖</div>
+        <div>
+          <div class="agent-info-name">MultiHat Pro</div>
+          <div class="agent-info-model">claude-opus-4-8</div>
+        </div>
+      </div>
+      <div class="agent-status">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text">Offline</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="main">
+  <div id="topbar">
+    <div id="topbar-left">
+      <button id="menu-btn" onclick="toggleSidebar()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div id="session-info">PMO Consultant Team</div>
+    </div>
+    <div id="topbar-right">
+      <button id="new-session-btn" onclick="newSession()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New Session
+      </button>
+      <button id="connect-btn" onclick="connectAgent()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+        Connect
+      </button>
+    </div>
+  </div>
+
+  <div id="error-bar">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span id="error-text"></span>
+  </div>
+
+  <div id="messages-wrap">
+    <div class="welcome-screen" id="welcome">
+      <div class="welcome-icon">🎩</div>
+      <div class="welcome-title">PMO Consultant Team</div>
+      <div class="welcome-subtitle">Your AI-powered PMO assistant. Click Connect to start a session and get expert help with project management, documents, data analysis, and development.</div>
+      <div class="welcome-chips">
+        <div class="chip" onclick="quickSend('Help me create a project charter')">📋 Project Charter</div>
+        <div class="chip" onclick="quickSend('Build a risk register for my project')">⚠️ Risk Register</div>
+        <div class="chip" onclick="quickSend('Create a project roadmap')">🗺️ Roadmap</div>
+        <div class="chip" onclick="quickSend('Draft a meeting agenda')">📅 Meeting Agenda</div>
+        <div class="chip" onclick="quickSend('Analyze project data and surface key insights')">📊 Data Analysis</div>
+        <div class="chip" onclick="quickSend('Help me with a PowerPoint presentation')">💼 PowerPoint</div>
+      </div>
+    </div>
+    <div id="messages"></div>
+  </div>
+
+  <div id="input-wrap">
+    <div id="input-box">
+      <textarea id="msg-input" placeholder="Ask your PMO consultant anything…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)" disabled></textarea>
+      <button id="send-btn" onclick="sendMessage()" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+    <div id="input-hint">Press Enter to send · Shift+Enter for new line</div>
+  </div>
+</div>
+
+<script>
+let sessionId=null, connected=false, isThinking=false;
+
+function setStatus(state, text) {
+  document.getElementById('status-dot').className = 'status-dot ' + state;
+  document.getElementById('status-text').textContent = text;
+}
+
+function showError(msg) {
+  const bar = document.getElementById('error-bar');
+  document.getElementById('error-text').textContent = msg;
+  bar.style.display = msg ? 'flex' : 'none';
+}
+
+function addMessage(role, content) {
+  document.getElementById('welcome').style.display = 'none';
+  const msgs = document.getElementById('messages');
+  const group = document.createElement('div');
+  group.className = 'msg-group ' + role;
+  const label = role === 'user' ? 'You' : role === 'agent' ? 'MultiHat Pro' : '';
+  group.innerHTML = (label ? `<div class="msg-meta">${label}</div>` : '') +
+    `<div class="msg-bubble">${content}</div>`;
+  msgs.appendChild(group);
+  const wrap = document.getElementById('messages-wrap');
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function addTyping() {
+  document.getElementById('welcome').style.display = 'none';
+  const msgs = document.getElementById('messages');
+  const group = document.createElement('div');
+  group.className = 'msg-group agent'; group.id = 'typing';
+  group.innerHTML = `<div class="msg-meta">MultiHat Pro</div><div class="msg-bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  msgs.appendChild(group);
+  document.getElementById('messages-wrap').scrollTop = 99999;
+}
+
+async function connectAgent() {
+  const btn = document.getElementById('connect-btn');
+  btn.disabled = true;
+  setStatus('thinking', 'Connecting…');
+  showError('');
+  try {
+    // Check if we have a saved session
+    const savedSession = localStorage.getItem('pmo_session_id');
+    if (savedSession) {
+      // Verify session is still valid
+      const check = await fetch('/api/status/' + savedSession);
+      const checkData = await check.json();
+      if (check.ok && checkData.valid) {
+        sessionId = savedSession;
+        connected = true;
+        setStatus('online', 'Online');
+        btn.style.display = 'none';
+        document.getElementById('new-session-btn').style.display = 'flex';
+        document.getElementById('msg-input').disabled = false;
+        document.getElementById('send-btn').disabled = false;
+        document.getElementById('msg-input').focus();
+        addMessage('system', '✦ Reconnected to your session · Pick up where you left off');
+        return;
+      }
+    }
+    // Create new session
+    const res = await fetch('/api/start', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'HTTP ' + res.status);
+    sessionId = data.id;
+    localStorage.setItem('pmo_session_id', sessionId);
+    connected = true;
+    setStatus('online', 'Online');
+    btn.style.display = 'none';
+    document.getElementById('new-session-btn').style.display = 'flex';
+    document.getElementById('msg-input').disabled = false;
+    document.getElementById('send-btn').disabled = false;
+    document.getElementById('msg-input').focus();
+    addMessage('system', '✦ New session started · First response may take 20–30 seconds');
+  } catch(e) {
+    setStatus('', 'Offline');
+    btn.disabled = false;
+    showError('Connection failed: ' + e.message);
+  }
+}
+
+async function newSession() {
+  connected = false;
+  sessionId = null;
+  localStorage.removeItem('pmo_session_id');
+  document.getElementById('messages').innerHTML = '';
+  document.getElementById('welcome').style.display = 'flex';
+  document.getElementById('new-session-btn').style.display = 'none';
+  document.getElementById('connect-btn').style.display = 'flex';
+  document.getElementById('connect-btn').disabled = false;
+  document.getElementById('msg-input').disabled = true;
+  document.getElementById('send-btn').disabled = true;
+  setStatus('', 'Offline');
+  await connectAgent();
+}
+
+async function sendMessage() {
+  if (!connected || isThinking) return;
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = ''; input.style.height = 'auto';
+  showError('');
+  addMessage('user', text);
+  isThinking = true;
+  setStatus('thinking', 'Thinking…');
+  addTyping();
+  try {
+    const res = await fetch('/api/chat/' + sessionId, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const data = await res.json();
+    document.getElementById('typing')?.remove();
+    if (data.text) addMessage('agent', data.text);
+    else if (data.error) showError(data.error);
+    else addMessage('system', '⚠ Agent finished with no text reply.');
+  } catch(e) {
+    document.getElementById('typing')?.remove();
+    showError('Error: ' + e.message);
+  }
+  isThinking = false;
+  setStatus('online', 'Online');
+}
+
+function quickSend(text) {
+  if (!connected) return;
+  document.getElementById('msg-input').value = text;
+  sendMessage();
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('open');
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// Auto-connect on load
+window.addEventListener('load', connectAgent);
+</script>
+</body>
+</html>

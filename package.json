@@ -1,0 +1,7 @@
+{
+  "name": "pmo-consultant-team",
+  "version": "1.0.0",
+  "description": "PMO Consultant Team — AI-powered PMO assistant",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" }
+}
