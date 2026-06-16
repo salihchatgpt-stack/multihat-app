@@ -293,31 +293,10 @@ async function connectAgent() {
   setStatus('thinking', 'Connecting…');
   showError('');
   try {
-    // Check if we have a saved session
-    const savedSession = localStorage.getItem('pmo_session_id');
-    if (savedSession) {
-      // Verify session is still valid
-      const check = await fetch('/api/status/' + savedSession);
-      const checkData = await check.json();
-      if (check.ok && checkData.valid) {
-        sessionId = savedSession;
-        connected = true;
-        setStatus('online', 'Online');
-        btn.style.display = 'none';
-        document.getElementById('new-session-btn').style.display = 'flex';
-        document.getElementById('msg-input').disabled = false;
-        document.getElementById('send-btn').disabled = false;
-        document.getElementById('msg-input').focus();
-        addMessage('system', '✦ Reconnected to your session · Pick up where you left off');
-        return;
-      }
-    }
-    // Create new session
     const res = await fetch('/api/start', { method: 'POST' });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error?.message || 'HTTP ' + res.status);
     sessionId = data.id;
-    localStorage.setItem('pmo_session_id', sessionId);
     connected = true;
     setStatus('online', 'Online');
     btn.style.display = 'none';
@@ -325,18 +304,17 @@ async function connectAgent() {
     document.getElementById('msg-input').disabled = false;
     document.getElementById('send-btn').disabled = false;
     document.getElementById('msg-input').focus();
-    addMessage('system', '✦ New session started · First response may take 20–30 seconds');
+    const msg = data.isNew ? '✦ New session started · First response may take 20–30 seconds' : '✦ Reconnected · Pick up where you left off';
+    addMessage('system', msg);
   } catch(e) {
     setStatus('', 'Offline');
     btn.disabled = false;
     showError('Connection failed: ' + e.message);
   }
 }
-
 async function newSession() {
   connected = false;
   sessionId = null;
-  localStorage.removeItem('pmo_session_id');
   document.getElementById('messages').innerHTML = '';
   document.getElementById('welcome').style.display = 'flex';
   document.getElementById('new-session-btn').style.display = 'none';
@@ -345,9 +323,9 @@ async function newSession() {
   document.getElementById('msg-input').disabled = true;
   document.getElementById('send-btn').disabled = true;
   setStatus('', 'Offline');
+  await fetch('/api/new-session', { method: 'POST' });
   await connectAgent();
 }
-
 async function sendMessage() {
   if (!connected || isThinking) return;
   const input = document.getElementById('msg-input');
