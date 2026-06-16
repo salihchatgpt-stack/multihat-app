@@ -113,12 +113,16 @@ const server = http.createServer(async (req, res) => {
       await apiCall("POST", `/v1/sessions/${chatMatch[1]}/events`, {
         events: [{ type: "user.message", content: [{ type: "text", text: body.text }] }],
       });
+     const beforeEvents = await apiCall("GET", `/v1/sessions/${chatMatch[1]}/events`, null);
+      const seenIds = new Set((beforeEvents.body.data || []).map(e => e.id));
+
       for (let i = 0; i < 45; i++) {
         await sleep(2000);
         const poll = await apiCall("GET", `/v1/sessions/${chatMatch[1]}/events`, null);
         if (!poll.body.data) continue;
         let agentText = "", idle = false;
         for (const evt of poll.body.data) {
+          if (seenIds.has(evt.id)) continue;
           if (evt.type === "agent.message" && evt.content)
             for (const b of evt.content)
               if (b.type === "text") agentText += b.text;
@@ -127,10 +131,6 @@ const server = http.createServer(async (req, res) => {
         if (agentText) { sendJSON(res, 200, { text: agentText }); return; }
         if (idle && i > 3) { sendJSON(res, 200, { text: "The agent finished but sent no text." }); return; }
       }
-      sendJSON(res, 200, { text: "The agent is taking longer than expected. Please try again." });
-    } catch (e) { sendJSON(res, 500, { error: e.message }); }
-    return;
-  }
 
   let filePath = parsed.pathname === "/" ? "/index.html" : parsed.pathname;
   filePath = path.join(PUBLIC, filePath);
