@@ -345,7 +345,12 @@ async function sendMessage() {
     });
     const data = await res.json();
     document.getElementById('typing')?.remove();
-    if (data.text) addMessage('agent', data.text);
+   if (data.text) {
+  let reply = data.text;
+  const isIntro = reply.length > 400 && (reply.includes('MultiHat') || reply.includes('four roles') || reply.includes('four hats') || reply.includes('PMO Consultant') && reply.includes('Admin'));
+  if (isIntro) reply = "Hey! Good to hear from you 👋 What are we working on today?";
+  addMessage('agent', reply);
+}
     else if (data.error) showError(data.error);
     else addMessage('system', '⚠ Agent finished with no text reply.');
   } catch(e) {
