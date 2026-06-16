@@ -10,6 +10,7 @@ const ENVIRONMENT_ID = process.env.ENVIRONMENT_ID;
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, "public");
 const SESSION_FILE = "/tmp/session.json";
+
 const MIME = {
   ".html": "text/html", ".json": "application/json",
   ".js": "application/javascript", ".png": "image/png",
@@ -53,9 +54,15 @@ function apiCall(method, urlPath, body) {
 }
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
 function readBody(req) {
-  return new Promise(resolve => { let b = ""; req.on("data", c => (b += c)); req.on("end", () => resolve(b)); });
+  return new Promise(resolve => {
+    let b = "";
+    req.on("data", c => (b += c));
+    req.on("end", () => resolve(b));
+  });
 }
+
 function sendJSON(res, status, data) {
   res.writeHead(status, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
   res.end(JSON.stringify(data));
@@ -85,63 +92,25 @@ const server = http.createServer(async (req, res) => {
   const parsed = url.parse(req.url);
 
   if (req.method === "OPTIONS") {
-    res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" });
-    res.end(); return;
+    res.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Methods": "GET,POST,OPTIONS"
+    });
+    res.end();
+    return;
   }
 
   if (req.method === "POST" && parsed.pathname === "/api/start") {
     try {
       const session = await getOrCreateSession();
       sendJSON(res, 200, session);
-    } catch (e) { sendJSON(res, 500, { error: e.message }); }
+    } catch (e) {
+      sendJSON(res, 500, { error: e.message });
+    }
     return;
   }
 
   if (req.method === "POST" && parsed.pathname === "/api/new-session") {
     try {
-      try { fs.unlinkSync(SESSION_FILE); } catch(e) {}
-      const session = await getOrCreateSession();
-      sendJSON(res, 200, session);
-    } catch (e) { sendJSON(res, 500, { error: e.message }); }
-    return;
-  }
-
-  const chatMatch = parsed.pathname.match(/^\/api\/chat\/(.+)$/);
-  if (req.method === "POST" && chatMatch) {
-    try {
-      const body = JSON.parse(await readBody(req));
-      await apiCall("POST", `/v1/sessions/${chatMatch[1]}/events`, {
-        events: [{ type: "user.message", content: [{ type: "text", text: body.text }] }],
-      });
-     const beforeEvents = await apiCall("GET", `/v1/sessions/${chatMatch[1]}/events`, null);
-      const seenIds = new Set((beforeEvents.body.data || []).map(e => e.id));
-
-      for (let i = 0; i < 45; i++) {
-        await sleep(2000);
-        const poll = await apiCall("GET", `/v1/sessions/${chatMatch[1]}/events`, null);
-        if (!poll.body.data) continue;
-        let agentText = "", idle = false;
-        for (const evt of poll.body.data) {
-          if (seenIds.has(evt.id)) continue;
-          if (evt.type === "agent.message" && evt.content)
-            for (const b of evt.content)
-              if (b.type === "text") agentText += b.text;
-          if (evt.type === "session.status_idle") idle = true;
-        }
-        if (agentText) { sendJSON(res, 200, { text: agentText }); return; }
-        if (idle && i > 3) { sendJSON(res, 200, { text: "The agent finished but sent no text." }); return; }
-      }
-
-  let filePath = parsed.pathname === "/" ? "/index.html" : parsed.pathname;
-  filePath = path.join(PUBLIC, filePath);
-  if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-    const ext = path.extname(filePath);
-    res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
-    res.end(fs.readFileSync(filePath));
-    return;
-  }
-
-  res.writeHead(404); res.end("Not found");
-});
-
-server.listen(PORT, () => console.log(`PMO Consultant Team running on port ${PORT}`));
+      try {
