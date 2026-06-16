@@ -9,8 +9,7 @@ const AGENT_ID = process.env.AGENT_ID;
 const ENVIRONMENT_ID = process.env.ENVIRONMENT_ID;
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, "public");
-const SESSION_FILE = path.join(__dirname, "session.json");
-
+const SESSION_FILE = "/tmp/session.json";
 const MIME = {
   ".html": "text/html", ".json": "application/json",
   ".js": "application/javascript", ".png": "image/png",
