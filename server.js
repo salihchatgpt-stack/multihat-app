@@ -113,4 +113,60 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "POST" && parsed.pathname === "/api/new-session") {
     try {
-      try {
+      try { fs.unlinkSync(SESSION_FILE); } catch(e) {}
+      const session = await getOrCreateSession();
+      sendJSON(res, 200, session);
+    } catch (e) {
+      sendJSON(res, 500, { error: e.message });
+    }
+    return;
+  }
+
+  const chatMatch = parsed.pathname.match(/^\/api\/chat\/(.+)$/);
+  if (req.method === "POST" && chatMatch) {
+    try {
+      const body = JSON.parse(await readBody(req));
+
+      const beforeEvents = await apiCall("GET", `/v1/sessions/${chatMatch[1]}/events`, null);
+      const seenIds = new Set((beforeEvents.body.data || []).map(e => e.id));
+
+      await apiCall("POST", `/v1/sessions/${chatMatch[1]}/events`, {
+        events: [{ type: "user.message", content: [{ type: "text", text: body.text }] }],
+      });
+
+      for (let i = 0; i < 45; i++) {
+        await sleep(2000);
+        const poll = await apiCall("GET", `/v1/sessions/${chatMatch[1]}/events`, null);
+        if (!poll.body.data) continue;
+        let agentText = "", idle = false;
+        for (const evt of poll.body.data) {
+          if (seenIds.has(evt.id)) continue;
+          if (evt.type === "agent.message" && evt.content)
+            for (const b of evt.content)
+              if (b.type === "text") agentText += b.text;
+          if (evt.type === "session.status_idle") idle = true;
+        }
+        if (agentText) { sendJSON(res, 200, { text: agentText }); return; }
+        if (idle && i > 3) { sendJSON(res, 200, { text: "The agent finished but sent no text." }); return; }
+      }
+      sendJSON(res, 200, { text: "The agent is taking longer than expected. Please try again." });
+    } catch (e) {
+      sendJSON(res, 500, { error: e.message });
+    }
+    return;
+  }
+
+  let filePath = parsed.pathname === "/" ? "/index.html" : parsed.pathname;
+  filePath = path.join(PUBLIC, filePath);
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+    const ext = path.extname(filePath);
+    res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+    res.end(fs.readFileSync(filePath));
+    return;
+  }
+
+  res.writeHead(404);
+  res.end("Not found");
+});
+
+server.listen(PORT, () => console.log(`PMO Consultant Team running on port ${PORT}`));
